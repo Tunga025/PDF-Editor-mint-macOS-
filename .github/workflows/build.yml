@@ -12,8 +12,8 @@ env:
   PYTHON: "3.13.17"
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 30
+    runs-on: macos-15-intel  # GitHub often has no free Apple silicon machine for this one
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with: {submodules: true}
