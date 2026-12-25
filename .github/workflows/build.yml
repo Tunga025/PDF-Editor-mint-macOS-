@@ -86,6 +86,7 @@ jobs:
       - run: pip install -q pymupdf==1.28.2 PySide6-Essentials==6.9.3 uharfbuzz==0.57.0 fonttools==4.69.1
       - run: packaging/test_printer.sh Test
       - run: python packaging/print_test.py Test pictures
+      - run: python packaging/heic_test.py
       - name: Pictures as text, so that they can be looked at before anything is published
         if: always()
         run: |
