@@ -27,6 +27,7 @@ WORK = ROOT / "build" / "mac"
 APP = WORK / "dist" / "PDF ไทย.app"
 MACOS = "12.0"
 WHEELS = ["PySide6-Essentials==6.9.3", "shiboken6==6.9.3", "uharfbuzz==0.57.0", "fonttools==4.69.1"]
+BOTH_CHIPS = [part for system in ("10_9", "10_13", "12_0") for part in ("--platform", f"macosx_{system}_universal2")]
 PYMUPDF = "pymupdf==1.28.2"  # has no single wheel for both chips, so the two are joined
 
 
@@ -38,8 +39,9 @@ def install():
     intel, = wheels.glob("*x86_64.whl")
     arm, = wheels.glob("*arm64.whl")
     run("delocate-merge", intel, arm, "-w", wheels / "both")
-    joined, = (wheels / "both").glob("*.whl")
-    run(*pip, "install", "-q", "--force-reinstall", "--no-deps", joined, *WHEELS)
+    # Asked by name, because pip on an Intel Mac would pick the Intel-only copies.
+    run(*pip, "download", "-q", "-d", wheels / "both", *BOTH_CHIPS, "--only-binary=:all:", "--no-deps", *WHEELS)
+    run(*pip, "install", "-q", "--force-reinstall", "--no-deps", *(wheels / "both").glob("*.whl"))
 
 
 def make_icon():
