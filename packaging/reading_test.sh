@@ -1,0 +1,56 @@
+#!/bin/bash
+# Read the letters of a scanned page with the installed app, first by itself and then through its window.
+# Usage: packaging/reading_test.sh APP PICTURES_FOLDER   (the app is installed and running)
+set -euo pipefail
+app=$1 out=$2
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+page="$here/../program/tests/data/chrome.pdf"
+sips -s format bmp -Z 2400 "$page" --out "$work/page.bmp" >/dev/null
+sips -s format pdf "$work/page.bmp" --out "$HOME/Documents/สแกน.pdf" >/dev/null
+
+python3 - "$work/page.bmp" "$work/page" <<'PY'
+import json, struct, sys
+data = open(sys.argv[1], "rb").read()
+start, width, height, bits = *struct.unpack_from("<I4xii", data, 10), struct.unpack_from("<H", data, 28)[0]
+step, line = bits // 8, (width * bits + 31) // 32 * 4
+rows = [data[start + y * line:start + y * line + width * step][1::step] for y in range(abs(height))]  # green is near to grey
+if height > 0:  # stored from the bottom up
+    rows.reverse()
+with open(sys.argv[2], "wb") as file:
+    file.write(json.dumps({"width": width, "height": abs(height), "dpi": abs(height) / 11}).encode() + b"\n" + b"".join(rows))
+PY
+languages=$(find "$app/Contents" -name tessdata -type d | head -1)
+windows_of_app() {  # what the Dock shows; the reader must not add to it
+  osascript -e 'tell application "System Events" to count (every process whose bundle identifier is "com.pdfthai.editor" and background only is false)'
+}
+begin=$SECONDS
+"$app/Contents/MacOS/PDFThai" --read-letters "$work/page" "$languages/tha.traineddata|$languages/eng.traineddata" 300 300 > "$work/lines" 2> "$work/errors" &
+reader=$!
+most=0
+while kill -0 $reader 2>/dev/null; do
+  now=$(windows_of_app); [ "$now" -gt "$most" ] && most=$now
+  sleep 0.2
+done
+wait $reader || { echo "the reader failed"; cat "$work/errors"; exit 1; }
+echo "read in $((SECONDS - begin)) s, programs in the Dock at most $most"
+[ "$most" -le 1 ] || { echo "the reader shows up in the Dock"; exit 1; }
+python3 - "$work/lines" <<'PY'
+import json, sys
+text = "\n".join("".join(" " * bool(word[5]) + word[0] for word in json.loads(line)["words"]) for line in open(sys.argv[1], encoding="utf-8"))
+print(text)
+for wanted in ("บันทึกข้อความ", "ผู้จัดการ", "English", "15,000"):
+    assert wanted in text, wanted
+PY
+
+open -a "$app" "$HOME/Documents/สแกน.pdf"; sleep 5
+osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "com.pdfthai.editor")' \
+  -e 'set position of window 1 to {0, 30}' -e 'set size of window 1 to {900, 640}' -e 'keystroke "2" using command down' -e 'end tell'
+sleep 2
+osascript -e 'tell application "System Events" to click at {363, 271}' >/dev/null || echo "the click was refused"
+seen=no; for _ in $(seq 20); do pgrep -f -- "--read-letters" >/dev/null && { seen=yes; break; }; sleep 0.2; done
+echo "the window started the reader: $seen"
+for _ in $(seq 60); do pgrep -f -- "--read-letters" >/dev/null || break; sleep 1; done
+sleep 2; screencapture -x "$out/scan.png"
+[ $seen = yes ]
+echo "reading test passed"

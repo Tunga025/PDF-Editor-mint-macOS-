@@ -106,6 +106,7 @@ shot tabs 6
 osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 2
 [ "$(windows)" = 1 ] || { echo "Cmd+W closed the window, not the tab"; exit 1; }
 shot tab-closed 1
+read_scan=yes; "$here/reading_test.sh" "$app" "$out" || read_scan=no
 # Qt answers "cancelled" and then closes by itself, so what counts is whether the program is gone.
 osascript -e 'with timeout of 30 seconds' -e 'tell application id "com.pdfthai.editor" to quit' -e 'end timeout' || true
 for _ in $(seq 20); do running || break; sleep 0.5; done
@@ -121,7 +122,7 @@ print("files opened:", opened)
 assert set(opened) >= {"ทดสอบ น้ำผู้ใหญ่.pdf", "ใบเสนอราคา.pdf", "สัญญาเช่า.pdf", "Report.pdf"}
 PY
 no_errors
-[ $switched$changed = yesyes ] || exit 1
+[ $switched$changed$read_scan = yesyesyes ] || exit 1
 open -a "$app" "${more[@]}"     # the same while the program is still starting
 wait_for_window
 shot tabs-at-start 5
