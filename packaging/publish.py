@@ -2,6 +2,7 @@
 
 GitHub Actions runs this after every test has passed.
 """
+import json
 import shutil
 import subprocess
 import sys
@@ -10,15 +11,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "program"))
-from pdfthai import LABEL, NAME  # noqa: E402
+from pdfthai import LABEL, NAME, VERSION  # noqa: E402
 
 BRANCH = "download"
 SITE = ROOT / "build" / "site"
 AUTHOR = ("-c", "user.name=github-actions[bot]",
           "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com")
+ADDRESS = "https://github.com/Tunga025/PDF-Editor-mint-macOS-/raw/download/"
 PAGE = """# {name} สำหรับ macOS
 
-[ดาวน์โหลด {label} (.dmg)](https://github.com/Tunga025/PDF-Editor-mint-macOS-/raw/download/{file})
+[ดาวน์โหลด {label} (.dmg)]({address}{file})
 
 วิธีติดตั้งอยู่ที่[หน้าแรก](https://github.com/Tunga025/PDF-Editor-mint-macOS-#readme)
 
@@ -52,7 +54,10 @@ def main(got):
     shutil.copy(image, SITE / name)
     copy_pictures(got)
     checksum = sha256(image.read_bytes()).hexdigest()
-    (SITE / "README.md").write_text(PAGE.format(name=NAME, label=LABEL, file=name, checksum=checksum), "utf-8")
+    (SITE / "README.md").write_text(PAGE.format(name=NAME, address=ADDRESS, label=LABEL, file=name, checksum=checksum), "utf-8")
+    # The program itself reads this to learn about a newer version.
+    news = {"version": VERSION, "url": ADDRESS + name, "sha256": checksum, "size": image.stat().st_size}
+    (SITE / "latest.json").write_text(json.dumps(news, indent=1) + "\n", "utf-8")
     git("add", "-A")
     git(*AUTHOR, "commit", "-m", f"{NAME} {LABEL} for macOS")
     git("push", "origin", BRANCH)
