@@ -105,4 +105,5 @@ for log in "$HOME/Library/Application Support/PDFThai/PDFThai/error.log"; do
   if [ -s "$log" ]; then cat "$log"; exit 1; fi
 done
 [ $switched$changed = yesyes ] || exit 1
+"$here/update_test.sh" "$app"
 echo "smoke test passed"
