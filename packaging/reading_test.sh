@@ -6,7 +6,8 @@ app=$1 out=$2
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 page="$here/../program/tests/data/chrome.pdf"
-sips -s format bmp -Z 2400 "$page" --out "$work/page.bmp" >/dev/null
+sips -s format jpeg -s formatOptions 95 -Z 2400 "$page" --out "$work/page.jpg" >/dev/null  # a JPG has white paper, a BMP made straight from a PDF has see-through paper
+sips -s format bmp "$work/page.jpg" --out "$work/page.bmp" >/dev/null
 sips -s format pdf "$work/page.bmp" --out "$HOME/Documents/สแกน.pdf" >/dev/null
 
 python3 - "$work/page.bmp" "$work/page" <<'PY'
@@ -17,6 +18,9 @@ step, line = bits // 8, (width * bits + 31) // 32 * 4
 rows = [data[start + y * line:start + y * line + width * step][1::step] for y in range(abs(height))]  # green is near to grey
 if height > 0:  # stored from the bottom up
     rows.reverse()
+brightness = sum(map(sum, rows)) / len(rows) / width
+print(f"the scan is {width} x {abs(height)}, {bits} bits, brightness {brightness:.0f} of 255")
+assert brightness > 200, "the paper of the scan is not white"
 with open(sys.argv[2], "wb") as file:
     file.write(json.dumps({"width": width, "height": abs(height), "dpi": abs(height) / 11}).encode() + b"\n" + b"".join(rows))
 PY
