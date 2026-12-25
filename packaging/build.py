@@ -22,10 +22,10 @@ ROOT = HERE.parent
 PROGRAM = ROOT / "program"  # the code shared with Windows, a submodule
 sys.path.insert(0, str(PROGRAM))
 from signing import choose_signer, program_files, run  # noqa: E402
-from pdfthai import LABEL, VERSION  # noqa: E402
+from pdfthai import LABEL, NAME, VERSION  # noqa: E402
 
 WORK = ROOT / "build" / "mac"
-APP = WORK / "dist" / "PDF ไทย.app"
+APP = WORK / "dist" / f"{NAME}.app"
 MACOS = "12.0"
 WHEELS = ["PySide6-Essentials==6.9.3", "shiboken6==6.9.3", "uharfbuzz==0.57.0", "fonttools==4.69.1"]
 BOTH_CHIPS = [part for system in ("10_9", "10_13", "12_0") for part in ("--platform", f"macosx_{system}_universal2")]
@@ -62,7 +62,7 @@ def make_app():
     plist = APP / "Contents" / "Info.plist"
     info = plistlib.loads(plist.read_bytes())
     info.update({
-        "CFBundleName": "PDF ไทย", "CFBundleDisplayName": "PDF ไทย",
+        "CFBundleName": NAME, "CFBundleDisplayName": NAME,
         "CFBundleShortVersionString": VERSION, "CFBundleVersion": VERSION,
         "CFBundleDevelopmentRegion": "th", "CFBundleLocalizations": ["th", "en"],
         "LSMinimumSystemVersion": MACOS, "LSApplicationCategoryType": "public.app-category.productivity",
@@ -107,7 +107,7 @@ def check():
 
 def pack(folder, out, tries=6):
     """macOS scans new files, and until it is done hdiutil can answer "Resource busy"."""
-    command = ("hdiutil", "create", "-ov", "-volname", f"PDF ไทย {LABEL}", "-srcfolder", folder,
+    command = ("hdiutil", "create", "-ov", "-volname", f"{NAME} {LABEL}", "-srcfolder", folder,
                "-fs", "HFS+", "-format", "ULMO", out)
     for _ in range(tries - 1):
         if subprocess.run([str(part) for part in command], check=False).returncode == 0:
@@ -121,7 +121,8 @@ def make_image(out):
     disk.mkdir()
     run("ditto", APP, disk / APP.name)
     (disk / "Applications").symlink_to("/Applications")
-    shutil.copy(HERE / "readme.txt", disk / "อ่านก่อนติดตั้ง.txt")
+    guide = (HERE / "readme.txt").read_text("utf-8").replace("{name}", NAME)
+    (disk / "อ่านก่อนติดตั้ง.txt").write_text(guide, "utf-8")
     out.unlink(missing_ok=True)
     pack(disk, out)
     if out.stat().st_size >= 100_000_000:

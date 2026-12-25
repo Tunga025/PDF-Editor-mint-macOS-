@@ -10,13 +10,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "program"))
-from pdfthai import LABEL  # noqa: E402
+from pdfthai import LABEL, NAME  # noqa: E402
 
 BRANCH = "download"
 SITE = ROOT / "build" / "site"
 AUTHOR = ("-c", "user.name=github-actions[bot]",
           "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com")
-PAGE = """# PDF ไทย สำหรับ macOS
+PAGE = """# {name} สำหรับ macOS
 
 [ดาวน์โหลด {label} (.dmg)](https://github.com/Tunga025/PDF-Editor-mint-macOS-/raw/download/{file})
 
@@ -47,14 +47,14 @@ def copy_pictures(got):
 
 def main(got):
     image, = (got / "dmg").glob("*.dmg")
-    name = f"PDFThai-macOS-{LABEL.lower().replace(' ', '-')}.dmg"
+    name = f"{NAME}-macOS-{LABEL}.dmg".lower().replace(" ", "-")
     open_site()
     shutil.copy(image, SITE / name)
     copy_pictures(got)
     checksum = sha256(image.read_bytes()).hexdigest()
-    (SITE / "README.md").write_text(PAGE.format(label=LABEL, file=name, checksum=checksum), "utf-8")
+    (SITE / "README.md").write_text(PAGE.format(name=NAME, label=LABEL, file=name, checksum=checksum), "utf-8")
     git("add", "-A")
-    git(*AUTHOR, "commit", "-m", f"PDF Thai {LABEL} for macOS")
+    git(*AUTHOR, "commit", "-m", f"{NAME} {LABEL} for macOS")
     git("push", "origin", BRANCH)
 
 

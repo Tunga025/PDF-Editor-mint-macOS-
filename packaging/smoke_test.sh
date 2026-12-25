@@ -4,11 +4,12 @@
 set -euo pipefail
 image=$1 out=$2
 here=$(cd "$(dirname "$0")" && pwd)
-app="/Applications/PDF ไทย.app"
 mkdir -p "$out"
 sw_vers; uname -m
 mount=$(hdiutil attach "$image" -nobrowse | grep -o '/Volumes/.*')
-ditto "$mount/PDF ไทย.app" "$app"
+built=$(echo "$mount"/*.app)
+app="/Applications/$(basename "$built")"
+ditto "$built" "$app"
 hdiutil detach "$mount" >/dev/null
 codesign --verify --deep --strict "$app"
 file="$HOME/Documents/ทดสอบ น้ำผู้ใหญ่.pdf"
