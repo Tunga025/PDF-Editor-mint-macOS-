@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -104,6 +105,17 @@ def check():
     print(f"{len(programs)} program files, all for Intel and Apple silicon, macOS {MACOS} or later")
 
 
+def pack(folder, out, tries=6):
+    """macOS scans new files, and until it is done hdiutil can answer "Resource busy"."""
+    command = ("hdiutil", "create", "-ov", "-volname", f"PDF ไทย {LABEL}", "-srcfolder", folder,
+               "-fs", "HFS+", "-format", "ULMO", out)
+    for _ in range(tries - 1):
+        if subprocess.run([str(part) for part in command], check=False).returncode == 0:
+            return
+        time.sleep(20)
+    run(*command)
+
+
 def make_image(out):
     disk = WORK / "disk"
     disk.mkdir()
@@ -111,7 +123,7 @@ def make_image(out):
     (disk / "Applications").symlink_to("/Applications")
     shutil.copy(HERE / "readme.txt", disk / "อ่านก่อนติดตั้ง.txt")
     out.unlink(missing_ok=True)
-    run("hdiutil", "create", "-volname", f"PDF ไทย {LABEL}", "-srcfolder", disk, "-fs", "HFS+", "-format", "ULMO", out)
+    pack(disk, out)
     if out.stat().st_size >= 100_000_000:
         sys.exit("GitHub takes no file of 100 MB or more")
 
