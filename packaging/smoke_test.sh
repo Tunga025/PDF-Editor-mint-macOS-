@@ -84,7 +84,7 @@ choose_language ไทย แก้ไข || changed=no
 running || { echo "the program did not stay open"; exit 1; }
 open -a "$app" "$file"          # the same event Finder sends for a double click
 shot reading 6
-switched=yes; switch_mode 2 "แก้ข้อความ" || switched=no
+switched=yes; switch_mode 2 "แก้ไขข้อความ" || switched=no
 shot editing 2
 resize 700 520; shot editing-small 2
 running || { echo "the program stopped after opening a file"; exit 1; }
