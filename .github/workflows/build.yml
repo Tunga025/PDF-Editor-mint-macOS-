@@ -82,6 +82,8 @@ jobs:
       matrix: {os: [macos-15-intel, macos-26-intel, macos-15, macos-26]}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    # On this machine macOS often cannot draw any icon, not even TextEdit's, and no window opens.
+    continue-on-error: ${{ matrix.os == 'macos-26-intel' }}
     steps:
       - uses: actions/checkout@v4
         with: {submodules: true}

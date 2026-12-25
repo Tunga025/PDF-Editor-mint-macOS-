@@ -33,8 +33,8 @@ function run(args) {
 }
 JS
   local id=$!
-  for _ in $(seq 300); do kill -0 $id 2>/dev/null || break; sleep 1; done
-  if kill $id 2>/dev/null; then echo "icon of $1: nothing after 300 s"; else echo "icon of $1: $((SECONDS - begin)) s"; fi
+  for _ in $(seq 60); do kill -0 $id 2>/dev/null || break; sleep 1; done
+  if kill $id 2>/dev/null; then echo "icon of $1: nothing after 60 s"; else echo "icon of $1: $((SECONDS - begin)) s"; fi
 }
 windows() { osascript -e 'tell application "System Events" to count windows of (first process whose bundle identifier is "com.pdfthai.editor")' 2>/dev/null || echo 0; }
 wait_for_window() {  # a Mac that has just started can be very busy
@@ -43,7 +43,7 @@ wait_for_window() {  # a Mac that has just started can be very busy
     [ "$(windows)" -gt 0 ] && { echo "window after $((SECONDS - begin)) s"; return; }
     sleep 2
   done
-  explain_hang
+  explain_hang; time_icon /System/Applications/TextEdit.app
   echo "no window after 240 s"; exit 1
 }
 mode_is_on() {  # macOS marks the chosen mode in the menu at the top of the screen
@@ -52,21 +52,16 @@ mode_is_on() {  # macOS marks the chosen mode in the menu at the top of the scre
 switch_mode() {  # by keyboard, the way a person does; the program has to answer
   local begin=$SECONDS
   osascript -e 'tell application "System Events" to keystroke "'"$1"'" using command down'
-  sample "$(pgrep -f "$app/Contents/MacOS/PDFThai" | head -1)" 2 -mayDie 2>/dev/null > /tmp/after_key.txt || true
   while [ $((SECONDS - begin)) -lt 60 ]; do
     mode_is_on "$2" && { echo "mode $2 after $((SECONDS - begin)) s"; return; }
     sleep 1
   done
   echo "the mode did not change to $2"
   osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "com.pdfthai.editor") to get {name, value of attribute "AXMenuItemMarkChar", enabled} of menu items of menu 1 of menu bar item "แก้ไข" of menu bar 1' || true
-  sed -n '/Call graph/,/Total number/p' /tmp/after_key.txt | cut -c1-170 | head -120
   explain_hang; return 1
 }
 running() { pgrep -f "$app/Contents/MacOS/PDFThai" >/dev/null; }
 
-# Right after starting, GitHub's Intel machine with macOS 26 needs minutes to draw any icon, so let that pass first.
-time_icon /System/Applications/TextEdit.app
-time_icon "$app"
 open "$app"
 wait_for_window
 shot start 5

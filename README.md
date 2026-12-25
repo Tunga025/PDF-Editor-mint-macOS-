@@ -6,7 +6,7 @@
 
 ## ดาวน์โหลด
 
-กำลังทดสอบเวอร์ชัน 1.2.1 Demo ยังไม่เปิดให้ดาวน์โหลด
+กำลังทดสอบเวอร์ชัน 1.2.2 Demo ยังไม่เปิดให้ดาวน์โหลด
 
 ใช้ Windows อยู่ ให้ไปที่ [PDF Editor Mint สำหรับ Windows](https://github.com/Tunga025/PDF-Editor-mint)
 
