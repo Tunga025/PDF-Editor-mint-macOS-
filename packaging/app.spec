@@ -1,11 +1,17 @@
 # PyInstaller recipe for the macOS app; build.py runs it.
+import re
 from os.path import dirname, join, normpath
 from pathlib import Path
 
 ROOT = Path(SPECPATH).parent
 PROGRAM = ROOT / "program"
-QT = ("QtCore", "QtGui", "QtWidgets", "QtSvg", "QtPrintSupport", "QtDBus")  # QtGui itself needs QtDBus
+QT = ("QtCore", "QtGui", "QtWidgets", "QtNetwork", "QtSvg", "QtPrintSupport", "QtDBus")  # QtGui itself needs QtDBus
 PLUGINS = ("platforms/libqcocoa.dylib", "styles/libqmacstyle.dylib")
+
+MISSING = {part for source in (PROGRAM / "pdfthai").rglob("*.py")
+           for part in re.findall(r"PySide6\.(Qt\w+)", source.read_text("utf-8"))} - set(QT)
+if MISSING:  # better no app than one that can't start
+    raise SystemExit(f"the program uses parts of Qt that this recipe leaves out: {sorted(MISSING)}")
 
 
 def wanted(entry):
@@ -24,7 +30,7 @@ def used(name):
 
 a = Analysis([str(PROGRAM / "main.py")], pathex=[str(PROGRAM)],
              datas=[(str(PROGRAM / "fonts"), "fonts"), (str(PROGRAM / "data"), "data"), (str(PROGRAM / "LICENSES.txt"), ".")],
-             excludes=["pdfthai.system.windows", "tkinter", "PySide6.QtNetwork", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtTest"])
+             excludes=["pdfthai.system.windows", "tkinter", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtTest"])
 a.binaries = [e for e in a.binaries if wanted(e)]
 a.datas = [e for e in a.datas if wanted(e)]
 exe = EXE(PYZ(a.pure), a.scripts, exclude_binaries=True, name="PDFThai", console=False, target_arch="universal2")

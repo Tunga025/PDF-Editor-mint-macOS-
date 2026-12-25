@@ -74,11 +74,16 @@ choose_language() {  # through the menu at the top of the screen, which has to f
   for _ in $(seq 15); do menu_bar | grep -q "$2" && { menu_bar; return; }; sleep 1; done
   echo "the menus did not change to $1"; menu_bar; return 1
 }
+no_errors() {  # a program that can't start shows a window too, with the reason
+  local log="$HOME/Library/Application Support/PDFThai/PDFThai/error.log"
+  if [ -s "$log" ]; then cat "$log"; exit 1; fi
+}
 running() { pgrep -f "$app/Contents/MacOS/PDFThai" >/dev/null; }
 
 open "$app"
 wait_for_window
 shot start 5
+no_errors
 resize 700 520; shot start-small 2
 resize 900 640; shot start-medium 2
 changed=yes; choose_language English Edit || changed=no
@@ -115,9 +120,7 @@ opened = [unicodedata.normalize("NFC", path).rsplit("/", 1)[-1] for path, *_ in 
 print("files opened:", opened)
 assert set(opened) >= {"ทดสอบ น้ำผู้ใหญ่.pdf", "ใบเสนอราคา.pdf", "สัญญาเช่า.pdf", "Report.pdf"}
 PY
-for log in "$HOME/Library/Application Support/PDFThai/PDFThai/error.log"; do
-  if [ -s "$log" ]; then cat "$log"; exit 1; fi
-done
+no_errors
 [ $switched$changed = yesyes ] || exit 1
 open -a "$app" "${more[@]}"     # the same while the program is still starting
 wait_for_window
