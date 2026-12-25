@@ -106,6 +106,7 @@ shot tabs 6
 osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 2
 [ "$(windows)" = 1 ] || { echo "Cmd+W closed the window, not the tab"; exit 1; }
 shot tab-closed 1
+typed=yes; "$here/table_test.sh" "$app" "$out" || typed=no
 read_scan=yes; "$here/reading_test.sh" "$app" "$out" || read_scan=no
 signed=yes; "$here/signature_test.sh" "$app" "$out" || signed=no
 # Qt answers "cancelled" and then closes by itself, so what counts is whether the program is gone.
@@ -123,7 +124,7 @@ print("files opened:", opened)
 assert set(opened) >= {"ทดสอบ น้ำผู้ใหญ่.pdf", "ใบเสนอราคา.pdf", "สัญญาเช่า.pdf", "Report.pdf"}
 PY
 no_errors
-[ $switched$changed$read_scan$signed = yesyesyesyes ] || exit 1
+[ $switched$changed$typed$read_scan$signed = yesyesyesyesyes ] || exit 1
 open -a "$app" "${more[@]}"     # the same while the program is still starting
 wait_for_window
 shot tabs-at-start 5

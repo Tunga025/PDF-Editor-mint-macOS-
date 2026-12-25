@@ -51,14 +51,7 @@ open -a "$app" "$HOME/Documents/สแกน.pdf"; sleep 5
 osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "com.pdfthai.editor")' \
   -e 'set position of window 1 to {0, 30}' -e 'set size of window 1 to {900, 640}' -e 'keystroke "2" using command down' -e 'end tell'
 sleep 2
-osascript -l JavaScript >/dev/null <<'JS'   # a real press of the mouse; "click at" of System Events never reaches the page
-ObjC.import("CoreGraphics")
-const heading = $.CGPointMake(363, 271)
-for (const kind of [$.kCGEventMouseMoved, $.kCGEventLeftMouseDown, $.kCGEventLeftMouseUp]) {
-  $.CGEventPost($.kCGHIDEventTap, $.CGEventCreateMouseEvent($(), kind, heading, $.kCGMouseButtonLeft))
-  delay(0.1)
-}
-JS
+"$here/press_mouse.sh" 363 271   # on the heading
 seen=no; for _ in $(seq 20); do pgrep -f -- "--read-letters" >/dev/null && { seen=yes; break; }; sleep 0.2; done
 echo "the window started the reader: $seen"
 for _ in $(seq 60); do pgrep -f -- "--read-letters" >/dev/null || break; sleep 1; done
