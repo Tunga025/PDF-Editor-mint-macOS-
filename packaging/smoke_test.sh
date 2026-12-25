@@ -32,8 +32,8 @@ function run(args) {
 }
 JS
   local id=$!
-  for _ in $(seq 90); do kill -0 $id 2>/dev/null || break; sleep 1; done
-  if kill $id 2>/dev/null; then echo "icon of $1: nothing after 90 s"; else echo "icon of $1: $((SECONDS - begin)) s"; fi
+  for _ in $(seq 300); do kill -0 $id 2>/dev/null || break; sleep 1; done
+  if kill $id 2>/dev/null; then echo "icon of $1: nothing after 300 s"; else echo "icon of $1: $((SECONDS - begin)) s"; fi
 }
 windows() { osascript -e 'tell application "System Events" to count windows of (first process whose bundle identifier is "com.pdfthai.editor")' 2>/dev/null || echo 0; }
 wait_for_window() {  # a Mac that has just started can be very busy
@@ -42,11 +42,14 @@ wait_for_window() {  # a Mac that has just started can be very busy
     [ "$(windows)" -gt 0 ] && { echo "window after $((SECONDS - begin)) s"; return; }
     sleep 2
   done
-  explain_hang; time_icon /System/Applications/TextEdit.app; time_icon "$app"
+  explain_hang
   echo "no window after 240 s"; exit 1
 }
 running() { pgrep -f "$app/Contents/MacOS/PDFThai" >/dev/null; }
 
+# Right after starting, GitHub's Intel machine with macOS 26 needs minutes to draw any icon, so let that pass first.
+time_icon /System/Applications/TextEdit.app
+time_icon "$app"
 open "$app"
 wait_for_window
 shot start 5
