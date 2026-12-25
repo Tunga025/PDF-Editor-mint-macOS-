@@ -81,13 +81,20 @@ jobs:
       fail-fast: false
       matrix: {os: [macos-15-intel, macos-26-intel, macos-15, macos-26]}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with: {submodules: true}
       - uses: actions/download-artifact@v4
         with: {name: dmg}
       - run: packaging/smoke_test.sh PDFThai-mac.dmg pictures
+      - name: Pictures as text, so that they can be looked at before anything is published
+        if: always()
+        run: |
+          for picture in pictures/*.png; do
+            sips -Z 1400 -s format jpeg -s formatOptions 70 "$picture" --out /tmp/small.jpg >/dev/null
+            echo "PICTURE $(basename "$picture" .png)"; base64 -b 120 -i /tmp/small.jpg; echo "PICTURE-END"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "pictures-${{ matrix.os }}", path: pictures}
