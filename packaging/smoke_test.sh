@@ -87,6 +87,11 @@ shot reading 6
 switched=yes; switch_mode 2 "แก้ไขข้อความ" || switched=no
 shot editing 2
 resize 700 520; shot editing-small 2
+resize 1000 700
+"$here/test_printer.sh" Test >/dev/null 2>&1 || echo "no test printer"
+osascript -e 'tell application "System Events" to keystroke "p" using command down'; shot printing 6
+osascript -e 'tell application "System Events" to key code 53'; sleep 2  # Esc closes the print window
+[ "$(windows)" = 1 ] || { echo "the print window is still open"; osascript -e "tell application \"System Events\" to tell ($PROCESS) to get name of windows"; }
 running || { echo "the program stopped after opening a file"; exit 1; }
 # Qt answers "cancelled" and then closes by itself, so what counts is whether the program is gone.
 osascript -e 'with timeout of 30 seconds' -e 'tell application id "com.pdfthai.editor" to quit' -e 'end timeout' || true

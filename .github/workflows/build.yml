@@ -75,6 +75,24 @@ jobs:
       - name: Tests that measure time, with the machine to themselves
         run: python -m pytest -q tests/sdet -k "test_096 or test_097 or test_112"
         working-directory: program
+  print:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: true}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -q pymupdf==1.28.2 PySide6-Essentials==6.9.3 uharfbuzz==0.57.0 fonttools==4.69.1
+      - run: packaging/test_printer.sh Test
+      - run: python packaging/print_test.py Test pictures
+      - name: Pictures as text, so that they can be looked at before anything is published
+        if: always()
+        run: |
+          for picture in pictures/*.png; do
+            sips -Z 1400 -s format jpeg -s formatOptions 70 "$picture" --out /tmp/small.jpg >/dev/null
+            echo "PICTURE $(basename "$picture" .png)"; base64 -b 120 -i /tmp/small.jpg; echo "PICTURE-END"
+          done
   smoke:
     needs: build
     strategy:
@@ -101,7 +119,7 @@ jobs:
         if: always()
         with: {name: "pictures-${{ matrix.os }}", path: pictures}
   publish:  # puts the tested image on the download branch, only when a commit message asks for it
-    needs: [unit, smoke]
+    needs: [unit, print, smoke]
     if: contains(github.event.head_commit.message, '[publish]')
     runs-on: ubuntu-latest
     permissions:
