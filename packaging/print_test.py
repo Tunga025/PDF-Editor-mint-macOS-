@@ -5,6 +5,7 @@ Usage: python packaging/print_test.py PRINTER PICTURES_FOLDER    (after test_pri
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "program"))
@@ -35,9 +36,12 @@ def make_file(path, sizes):
         file.save(path)
 
 
+def spooled():
+    return subprocess.run(["sudo", "ls", SPOOL], capture_output=True, text=True, check=True).stdout.split()
+
+
 def newest_job():
-    names = subprocess.run(["sudo", "ls", SPOOL], capture_output=True, text=True, check=True).stdout.split()
-    return max((name for name in names if name.startswith("d")), default=None)
+    return max((name for name in spooled() if name.startswith("d")), default=None)
 
 
 def read(name):
@@ -45,10 +49,17 @@ def read(name):
 
 
 def ticket(job):
-    """The readable words of the job's settings that matter here."""
-    words = re.findall(rb"[\x20-\x7e]{3,}", read("c" + job[1:6]))
+    """The readable words of the job's settings that matter here. macOS writes them down about half a minute late."""
+    name = "c" + job[1:6]
+    for _ in range(45):
+        if name in spooled():
+            break
+        time.sleep(2)
+    else:
+        return ["no settings were written"]
+    words = re.findall(rb"[\x20-\x7e]{3,}", read(name))
     wanted = re.compile(rb"sides|two-|one-|duplex|tumble|media|page-?size|copies|collate|orientation|color", re.IGNORECASE)
-    return [word.decode() for word in words if wanted.search(word)][:40]
+    return [word.decode() for word in words if wanted.search(word)][:60]
 
 
 def print_and_look(title, device, document, layout, folder, sides=NONE, **choices):
