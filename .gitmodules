@@ -1,0 +1,4 @@
+[submodule "program"]
+	path = program
+	url = https://github.com/Tunga025/PDF-Editor-mint.git
+	branch = main
