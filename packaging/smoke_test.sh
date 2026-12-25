@@ -45,6 +45,22 @@ wait_for_window() {  # a Mac that has just started can be very busy
   explain_hang
   echo "no window after 240 s"; exit 1
 }
+mode_is_on() {  # macOS marks the chosen mode in the menu at the top of the screen
+  osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "com.pdfthai.editor") to get value of attribute "AXMenuItemMarkChar" of menu item "'"$1"'" of menu 1 of menu bar item "แก้ไข" of menu bar 1' 2>&1 | grep -q "✓"
+}
+switch_mode() {  # by keyboard, the way a person does; the program has to answer
+  local begin=$SECONDS
+  osascript -e 'tell application "System Events" to keystroke "'"$1"'" using command down'
+  sample "$(pgrep -f "$app/Contents/MacOS/PDFThai" | head -1)" 2 -mayDie 2>/dev/null > /tmp/after_key.txt || true
+  while [ $((SECONDS - begin)) -lt 60 ]; do
+    mode_is_on "$2" && { echo "mode $2 after $((SECONDS - begin)) s"; return; }
+    sleep 1
+  done
+  echo "the mode did not change to $2"
+  osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "com.pdfthai.editor") to get {name, value of attribute "AXMenuItemMarkChar", enabled} of menu items of menu 1 of menu bar item "แก้ไข" of menu bar 1' || true
+  sed -n '/Call graph/,/Total number/p' /tmp/after_key.txt | cut -c1-170 | head -120
+  explain_hang; return 1
+}
 running() { pgrep -f "$app/Contents/MacOS/PDFThai" >/dev/null; }
 
 # Right after starting, GitHub's Intel machine with macOS 26 needs minutes to draw any icon, so let that pass first.
@@ -56,8 +72,8 @@ shot start 5
 running || { echo "the program did not stay open"; exit 1; }
 open -a "$app" "$file"          # the same event Finder sends for a double click
 shot reading 6
-osascript -e 'tell application "System Events" to keystroke "2" using command down' || echo "no keyboard access"
-shot editing 3
+switched=yes; switch_mode 2 "แก้ข้อความ" || switched=no
+shot editing 2
 running || { echo "the program stopped after opening a file"; exit 1; }
 # Qt answers "cancelled" and then closes by itself, so what counts is whether the program is gone.
 osascript -e 'with timeout of 30 seconds' -e 'tell application id "com.pdfthai.editor" to quit' -e 'end timeout' || true
@@ -75,4 +91,5 @@ PY
 for log in "$HOME/Library/Application Support/PDFThai/PDFThai/error.log"; do
   if [ -s "$log" ]; then cat "$log"; exit 1; fi
 done
+[ $switched = yes ] || exit 1
 echo "smoke test passed"
