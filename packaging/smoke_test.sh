@@ -60,16 +60,33 @@ switch_mode() {  # by keyboard, the way a person does; the program has to answer
   osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "com.pdfthai.editor") to get {name, value of attribute "AXMenuItemMarkChar", enabled} of menu items of menu 1 of menu bar item "แก้ไข" of menu bar 1' || true
   explain_hang; return 1
 }
+PROCESS='first process whose bundle identifier is "com.pdfthai.editor"'
+resize() {
+  osascript -e 'tell application "System Events"' -e "tell ($PROCESS)" -e 'set position of window 1 to {0, 30}' \
+    -e "set size of window 1 to {$1, $2}" -e 'get size of window 1' -e 'end tell' -e 'end tell'
+}
+menu_bar() { osascript -e "tell application \"System Events\" to tell ($PROCESS) to get name of menu bar items of menu bar 1"; }
+choose_language() {  # through the menu at the top of the screen, which has to follow the choice
+  osascript -e "tell application \"System Events\" to tell ($PROCESS) to click menu item \"$1\" of menu 1 of last menu bar item of menu bar 1" >/dev/null
+  for _ in $(seq 15); do menu_bar | grep -q "$2" && { menu_bar; return; }; sleep 1; done
+  echo "the menus did not change to $1"; menu_bar; return 1
+}
 running() { pgrep -f "$app/Contents/MacOS/PDFThai" >/dev/null; }
 
 open "$app"
 wait_for_window
 shot start 5
+resize 700 520; shot start-small 2
+resize 900 640; shot start-medium 2
+changed=yes; choose_language English Edit || changed=no
+shot start-english 2
+choose_language ไทย แก้ไข || changed=no
 running || { echo "the program did not stay open"; exit 1; }
 open -a "$app" "$file"          # the same event Finder sends for a double click
 shot reading 6
 switched=yes; switch_mode 2 "แก้ข้อความ" || switched=no
 shot editing 2
+resize 700 520; shot editing-small 2
 running || { echo "the program stopped after opening a file"; exit 1; }
 # Qt answers "cancelled" and then closes by itself, so what counts is whether the program is gone.
 osascript -e 'with timeout of 30 seconds' -e 'tell application id "com.pdfthai.editor" to quit' -e 'end timeout' || true
@@ -87,5 +104,5 @@ PY
 for log in "$HOME/Library/Application Support/PDFThai/PDFThai/error.log"; do
   if [ -s "$log" ]; then cat "$log"; exit 1; fi
 done
-[ $switched = yes ] || exit 1
+[ $switched$changed = yesyes ] || exit 1
 echo "smoke test passed"
