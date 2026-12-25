@@ -6,7 +6,8 @@ from pathlib import Path
 ROOT = Path(SPECPATH).parent
 PROGRAM = ROOT / "program"
 QT = ("QtCore", "QtGui", "QtWidgets", "QtNetwork", "QtSvg", "QtPrintSupport", "QtDBus")  # QtGui itself needs QtDBus
-PLUGINS = ("platforms/libqcocoa.dylib", "styles/libqmacstyle.dylib")
+PLUGINS = ("platforms/libqcocoa.dylib", "styles/libqmacstyle.dylib",
+           "imageformats/libqjpeg.dylib", "imageformats/libqwebp.dylib", "imageformats/libqmacheif.dylib")  # photos of signatures
 
 MISSING = {part for source in (PROGRAM / "pdfthai").rglob("*.py")
            for part in re.findall(r"PySide6\.(Qt\w+)", source.read_text("utf-8"))} - set(QT)
@@ -33,6 +34,9 @@ a = Analysis([str(PROGRAM / "main.py")], pathex=[str(PROGRAM)],
              excludes=["pdfthai.system.windows", "tkinter", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtTest"])
 a.binaries = [e for e in a.binaries if wanted(e)]
 a.datas = [e for e in a.datas if wanted(e)]
+LOST = [plugin for plugin in PLUGINS if not any(name.endswith("/plugins/" + plugin) for name, *_ in a.binaries)]
+if LOST:
+    raise SystemExit(f"these plugins of Qt were not found: {LOST}")
 exe = EXE(PYZ(a.pure), a.scripts, exclude_binaries=True, name="PDFThai", console=False, target_arch="universal2")
 app = BUNDLE(COLLECT(exe, a.binaries, a.datas, name="PDFThai"), name="PDFThai.app",
              icon=str(ROOT / "build" / "mac" / "icon.icns"), bundle_identifier="com.pdfthai.editor")
