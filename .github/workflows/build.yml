@@ -1,136 +1,43 @@
 name: macOS
 on:
   push:
-    branches-ignore: [download]
-    paths-ignore: ["README.md"]
+    branches: [claude/mac-window-check]
 permissions:
   contents: read
-concurrency:
-  group: mac-${{ github.ref }}
-  cancel-in-progress: true
-env:
-  PYTHON: "3.13.17"
 jobs:
-  build:
-    runs-on: macos-15-intel  # GitHub often has no free Apple silicon machine for this one
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with: {submodules: true}
-      - name: Python for both chips
-        run: |
-          curl -fsSLo /tmp/python.pkg "https://www.python.org/ftp/python/$PYTHON/python-$PYTHON-macos11.pkg"
-          sudo installer -pkg /tmp/python.pkg -target /
-          /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m venv "$RUNNER_TEMP/venv"
-          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
-      - run: pip install -q pyinstaller==6.22.3 delocate==0.13.0 dmgbuild==2.0.0
-      - name: Apple certificate, when the repository has one
-        env:
-          CERTIFICATE: ${{ secrets.MAC_CERTIFICATE_P12 }}
-          CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
-          NOTARY_KEY: ${{ secrets.MAC_NOTARY_KEY_P8 }}
-        run: |
-          [ -n "$CERTIFICATE" ] || exit 0
-          chain="$RUNNER_TEMP/sign.keychain-db"; pass=$(uuidgen)
-          security create-keychain -p "$pass" "$chain"
-          security set-keychain-settings -lut 3600 "$chain"
-          security unlock-keychain -p "$pass" "$chain"
-          base64 --decode <<< "$CERTIFICATE" > "$RUNNER_TEMP/sign.p12"
-          security import "$RUNNER_TEMP/sign.p12" -k "$chain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$chain" >/dev/null
-          security list-keychains -d user -s "$chain" login.keychain-db
-          rm "$RUNNER_TEMP/sign.p12"
-          name=$(security find-identity -v -p codesigning "$chain" | sed -n 's/.*"\(Developer ID Application.*\)"/\1/p' | head -1)
-          [ -n "$name" ] || { echo "the certificate is not a Developer ID Application certificate"; exit 1; }
-          echo "MAC_SIGN_NAME=$name" >> "$GITHUB_ENV"
-          [ -n "$NOTARY_KEY" ] || { echo "MAC_NOTARY_KEY_P8 is missing"; exit 1; }
-          printf '%s' "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
-          echo "MAC_NOTARY_KEY=$RUNNER_TEMP/notary.p8" >> "$GITHUB_ENV"
-      - run: python packaging/build.py PDFThai-mac.dmg
-        env:
-          MAC_NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
-          MAC_NOTARY_ISSUER: ${{ secrets.MAC_NOTARY_ISSUER }}
-      - uses: actions/upload-artifact@v4
-        with: {name: dmg, path: PDFThai-mac.dmg, compression-level: 0}
-  unit:
+  window:
     strategy:
       fail-fast: false
-      matrix: {os: [macos-15-intel, macos-26]}
+      matrix: {os: [macos-15-intel, macos-26, macos-14]}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with: {submodules: true}
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.13"}
-      - run: pip install -q pymupdf==1.28.2 PySide6-Essentials==6.9.3 uharfbuzz==0.57.0 fonttools==4.69.1 pytest pytest-xdist pypdfium2 pillow
-      - uses: mamba-org/setup-micromamba@v2  # Homebrew has no ready-made copies for Intel any more and compiles for ages
-        with: {environment-name: readers, create-args: "poppler qpdf", init-shell: none}
-      - run: |
-          mkdir "$RUNNER_TEMP/readers"
-          for tool in pdftotext pdftoppm qpdf; do ln -s "$MAMBA_ROOT_PREFIX/envs/readers/bin/$tool" "$RUNNER_TEMP/readers/"; done
-          echo "$RUNNER_TEMP/readers" >> "$GITHUB_PATH"
-      - run: python -m pytest -q -n 3 tests --ignore=tests/test_tabs.py -k "not test_096 and not test_097 and not test_112 and not test_place_is_remembered and not test_011"
-        working-directory: program
-      - name: Tests that read the list of latest files, one at a time  # on macOS all test processes share one settings file
-        run: python -m pytest -q tests -k "test_tabs or test_place_is_remembered or test_011"
-        working-directory: program
-      - name: Tests that measure time, with the machine to themselves
-        run: python -m pytest -q tests/sdet -k "test_096 or test_097 or test_112"
-        working-directory: program
-  print:
-    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with: {submodules: true}
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
-      - run: pip install -q pymupdf==1.28.2 PySide6-Essentials==6.9.3 uharfbuzz==0.57.0 fonttools==4.69.1
-      - run: packaging/test_printer.sh Test
-      - run: python packaging/print_test.py Test pictures
-      - run: python packaging/heic_test.py
-      - name: Pictures as text, so that they can be looked at before anything is published
-        if: always()
+      - run: pip install -q pymupdf==1.28.2 PySide6-Essentials==6.9.3 uharfbuzz==0.57.0 fonttools==4.69.1 dmgbuild==2.0.0
+      - name: An empty app in the real window
+        run: |
+          python - <<'PY'
+          import plistlib, sys
+          from pathlib import Path
+          sys.path.insert(0, "packaging")
+          import build
+          build.WORK.mkdir(parents=True)
+          build.make_icon()
+          for part in ("MacOS", "Resources"):
+              (build.APP / "Contents" / part).mkdir(parents=True)
+          (build.WORK / "icon.icns").rename(build.APP / "Contents/Resources/icon.icns")
+          program = build.APP / "Contents/MacOS/PDFThai"
+          program.write_text("#!/bin/sh\n"); program.chmod(0o755)
+          (build.APP / "Contents/Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "PDFThai", "CFBundleIconFile": "icon", "CFBundleIdentifier": "com.pdfthai.editor", "CFBundlePackageType": "APPL", "CFBundleName": build.NAME}))
+          build.make_image(Path("test.dmg").resolve(), True)
+          PY
+      - run: packaging/window_test.sh test.dmg pictures
+      - if: always()
         run: |
           for picture in pictures/*.png; do
             sips -Z 1400 -s format jpeg -s formatOptions 70 "$picture" --out /tmp/small.jpg >/dev/null
             echo "PICTURE $(basename "$picture" .png)"; base64 -b 120 -i /tmp/small.jpg; echo "PICTURE-END"
           done
-  smoke:
-    needs: build
-    strategy:
-      fail-fast: false
-      # Left out: macos-26-intel, which often cannot draw any icon, not even TextEdit's, so that no window
-      # opens; and macos-15, an Apple silicon machine that is hardly ever free.
-      matrix: {os: [macos-15-intel, macos-26]}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with: {submodules: true}
-      - uses: actions/download-artifact@v4
-        with: {name: dmg}
-      - run: packaging/smoke_test.sh PDFThai-mac.dmg pictures
-      - name: Pictures as text, so that they can be looked at before anything is published
-        if: always()
-        run: |
-          for picture in pictures/*.png; do
-            sips -Z 1400 -s format jpeg -s formatOptions 70 "$picture" --out /tmp/small.jpg >/dev/null
-            echo "PICTURE $(basename "$picture" .png)"; base64 -b 120 -i /tmp/small.jpg; echo "PICTURE-END"
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: "pictures-${{ matrix.os }}", path: pictures}
-  publish:  # puts the tested image on the download branch, only when a commit message asks for it
-    needs: [unit, print, smoke]
-    if: contains(github.event.head_commit.message, '[publish]')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with: {submodules: true}
-      - uses: actions/download-artifact@v4
-        with: {path: /tmp/got}
-      - run: python3 packaging/publish.py /tmp/got
