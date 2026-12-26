@@ -1,0 +1,10 @@
+{
+ "version": "1.3.0",
+ "url": "https://github.com/Tunga025/PDF-Editor-mint-macOS-/raw/download/pdf-editor-mint-macos-1.3.0-demo.dmg",
+ "sha256": "dfa187dc032b24b14b46c3b045e32ec29eb9b6c2313d7066ea3b17000892dbf2",
+ "size": 96491234,
+ "news": {
+  "th": "คลิกเซลล์ในตารางแล้วพิมพ์ได้ทันที อ่านและแก้คำในไฟล์สแกนได้ ใส่ลายเซ็นจากรูปถ่าย และเปิดหลายไฟล์พร้อมกันได้",
+  "en": "Click a table cell and type straight into it, read and edit words in scans, sign with a photo of your signature, and open several files at once."
+ }
+}
