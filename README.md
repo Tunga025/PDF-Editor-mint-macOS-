@@ -6,7 +6,7 @@
 
 ## ดาวน์โหลด
 
-**[ดาวน์โหลด 1.2.2 Demo (.dmg, 91 MB)](https://github.com/Tunga025/PDF-Editor-mint-macOS-/raw/download/pdf-editor-mint-macos-1.2.2-demo.dmg)**
+**[ดาวน์โหลด 1.3.0 Demo (.dmg, 96 MB)](https://github.com/Tunga025/PDF-Editor-mint-macOS-/raw/download/pdf-editor-mint-macos-1.3.0-demo.dmg)**
 
 ใช้ Windows อยู่ ให้ไปที่ [PDF Editor Mint สำหรับ Windows](https://github.com/Tunga025/PDF-Editor-mint)
 
