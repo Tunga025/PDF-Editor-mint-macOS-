@@ -31,7 +31,7 @@ macOS เตือนเพราะโปรแกรมยังไม่ไ�
 
 ```
 git clone --recurse-submodules https://github.com/Tunga025/PDF-Editor-mint-macOS-.git
-pip install pyinstaller==6.22.3 delocate==0.13.0      # ใช้ Python จาก python.org
+pip install pyinstaller==6.22.3 delocate==0.13.0 dmgbuild==2.0.0      # ใช้ Python จาก python.org
 python packaging/build.py PDFThai-mac.dmg
 ```
 

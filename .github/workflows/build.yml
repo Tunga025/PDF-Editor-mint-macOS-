@@ -23,7 +23,7 @@ jobs:
           sudo installer -pkg /tmp/python.pkg -target /
           /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m venv "$RUNNER_TEMP/venv"
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
-      - run: pip install -q pyinstaller==6.22.3 delocate==0.13.0
+      - run: pip install -q pyinstaller==6.22.3 delocate==0.13.0 dmgbuild==2.0.0
       - name: Apple certificate, when the repository has one
         env:
           CERTIFICATE: ${{ secrets.MAC_CERTIFICATE_P12 }}

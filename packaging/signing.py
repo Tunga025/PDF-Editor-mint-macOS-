@@ -28,6 +28,8 @@ def _starts_like_program(path):
 class Signer(ABC):
     """Seals the app, then prepares the finished disk image for other people's Macs."""
 
+    macos_will_warn = False  # the first time the app is opened
+
     @abstractmethod
     def sign_app(self, app):
         ...
@@ -39,6 +41,8 @@ class Signer(ABC):
 
 class PlainSigner(Signer):
     """No certificate. Apple silicon runs the app, but macOS warns the first time it is opened."""
+
+    macos_will_warn = True
 
     def sign_app(self, app):
         run("codesign", "--force", "--deep", "--sign", "-", app)

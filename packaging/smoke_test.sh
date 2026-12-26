@@ -6,6 +6,7 @@ image=$1 out=$2
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 sw_vers; uname -m
+"$here/window_test.sh" "$image" "$out"
 mount=$(hdiutil attach "$image" -nobrowse | grep -o '/Volumes/.*')
 built=$(echo "$mount"/*.app)
 app="/Applications/$(basename "$built")"

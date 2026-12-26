@@ -1,7 +1,7 @@
 """Build the macOS disk image on a Mac: python3 packaging/build.py OUTPUT.dmg
 
 One app for Intel and Apple silicon. Needs the universal2 Python from python.org and
-    pip install pyinstaller==6.22.3 delocate==0.13.0
+    pip install pyinstaller==6.22.3 delocate==0.13.0 dmgbuild==2.0.0
 The parts are older than on Windows on purpose: these are the last ones that still
 run on Intel Macs and on macOS 12.
 
@@ -16,6 +16,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+from dmgbuild import DMGError, build_dmg
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -105,26 +107,25 @@ def check():
     print(f"{len(programs)} program files, all for Intel and Apple silicon, macOS {MACOS} or later")
 
 
-def pack(folder, out, tries=6):
-    """macOS scans new files, and until it is done hdiutil can answer "Resource busy"."""
-    command = ("hdiutil", "create", "-ov", "-volname", f"{NAME} {LABEL}", "-srcfolder", folder,
-               "-fs", "HFS+", "-format", "ULMO", out)
-    for _ in range(tries - 1):
-        if subprocess.run([str(part) for part in command], check=False).returncode == 0:
-            return
-        time.sleep(20)
-    run(*command)
+def pack(settings, out, tries=6):
+    """macOS scans new files, and until it is done making the image can fail with "Resource busy"."""
+    for left in reversed(range(tries)):
+        out.unlink(missing_ok=True)
+        try:
+            return build_dmg(str(out), f"{NAME} {LABEL}", settings=settings | {"format": "ULMO", "filesystem": "HFS+"})
+        except DMGError as error:
+            if not left:
+                raise
+            print("trying again:", error, flush=True)
+            time.sleep(20)
 
 
-def make_image(out):
-    disk = WORK / "disk"
-    disk.mkdir()
-    run("ditto", APP, disk / APP.name)
-    (disk / "Applications").symlink_to("/Applications")
-    guide = (HERE / "readme.txt").read_text("utf-8").replace("{name}", NAME)
-    (disk / "อ่านก่อนติดตั้ง.txt").write_text(guide, "utf-8")
-    out.unlink(missing_ok=True)
-    pack(disk, out)
+def make_image(out, needs_permission):
+    from pdfthai.messages import MAKER  # these two use Qt, which install() has only now put in place
+    from window import InstallerWindow, layout
+    picture = WORK / "window.png"
+    InstallerWindow(PROGRAM / "fonts", NAME, LABEL, MAKER, needs_permission).save(picture)
+    pack(layout(APP, picture), out)
     if out.stat().st_size >= 100_000_000:
         sys.exit("GitHub takes no file of 100 MB or more")
 
@@ -139,7 +140,7 @@ def main(out):
     signer.sign_app(APP)
     check()
     image = Path(out).resolve()
-    make_image(image)
+    make_image(image, signer.macos_will_warn)
     signer.approve_image(image)
 
 
