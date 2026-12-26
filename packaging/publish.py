@@ -25,7 +25,7 @@ PAGE = """# {name} สำหรับ macOS
 
 มีอะไรใหม่: {news}
 
-วิธีติดตั้งอยู่ที่[หน้าแรก](https://github.com/Tunga025/PDF-Editor-mint-macOS-#readme)
+{manual}วิธีติดตั้งอยู่ที่[หน้าแรก](https://github.com/Tunga025/PDF-Editor-mint-macOS-#readme)
 
 SHA-256: `{checksum}`
 """
@@ -50,6 +50,18 @@ def copy_pictures(got):
             shutil.copy(picture, SITE / "pictures" / f"{folder.name.removeprefix('pictures-')}-{picture.name}")
 
 
+def manual_link():
+    """The newest manual lies on the download branch already; it is made apart from the program."""
+    def version(manual):
+        return [int(part) for part in manual.name.split("-")[4].split(".")]
+
+    manuals = sorted(SITE.glob("PDF-Editor-Mint-Manual-*-Mac-TH.pdf"), key=version)
+    if not manuals:
+        return ""
+    number = ".".join(map(str, version(manuals[-1])))
+    return f"[คู่มือใช้งาน .pdf]({ADDRESS}{manuals[-1].name}) ของรุ่น {number} พร้อมภาพประกอบ\n\n"
+
+
 def main(got):
     image, = (got / "dmg").glob("*.dmg")
     name = f"{NAME}-macOS-{LABEL}.dmg".lower().replace(" ", "-")
@@ -59,7 +71,8 @@ def main(got):
     checksum = sha256(image.read_bytes()).hexdigest()
     news = json.loads(NEWS.read_text("utf-8"))
     (SITE / "README.md").write_text(
-        PAGE.format(name=NAME, address=ADDRESS, label=LABEL, file=name, news=news["th"], checksum=checksum), "utf-8")
+        PAGE.format(name=NAME, address=ADDRESS, label=LABEL, file=name, news=news["th"], manual=manual_link(),
+                    checksum=checksum), "utf-8")
     # The program itself reads this to learn about a newer version.
     release = {"version": VERSION, "url": ADDRESS + name, "sha256": checksum, "size": image.stat().st_size,
                "news": news}
