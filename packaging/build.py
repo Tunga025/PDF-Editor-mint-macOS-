@@ -17,7 +17,8 @@ import sys
 import time
 from pathlib import Path
 
-from dmgbuild import DMGError, build_dmg
+from dmgbuild import build_dmg
+from dmgbuild.core import DMGError
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
