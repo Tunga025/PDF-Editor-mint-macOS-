@@ -23,6 +23,8 @@ PAGE = """# {name} สำหรับ macOS
 
 [ดาวน์โหลด {label} (.dmg)]({address}{file})
 
+มีอะไรใหม่: {news}
+
 วิธีติดตั้งอยู่ที่[หน้าแรก](https://github.com/Tunga025/PDF-Editor-mint-macOS-#readme)
 
 SHA-256: `{checksum}`
@@ -55,11 +57,13 @@ def main(got):
     shutil.copy(image, SITE / name)
     copy_pictures(got)
     checksum = sha256(image.read_bytes()).hexdigest()
-    (SITE / "README.md").write_text(PAGE.format(name=NAME, address=ADDRESS, label=LABEL, file=name, checksum=checksum), "utf-8")
+    news = json.loads(NEWS.read_text("utf-8"))
+    (SITE / "README.md").write_text(
+        PAGE.format(name=NAME, address=ADDRESS, label=LABEL, file=name, news=news["th"], checksum=checksum), "utf-8")
     # The program itself reads this to learn about a newer version.
-    news = {"version": VERSION, "url": ADDRESS + name, "sha256": checksum, "size": image.stat().st_size,
-            "news": json.loads(NEWS.read_text("utf-8"))}
-    (SITE / "latest.json").write_text(json.dumps(news, indent=1) + "\n", "utf-8")
+    release = {"version": VERSION, "url": ADDRESS + name, "sha256": checksum, "size": image.stat().st_size,
+               "news": news}
+    (SITE / "latest.json").write_text(json.dumps(release, ensure_ascii=False, indent=1) + "\n", "utf-8")
     git("add", "-A")
     git(*AUTHOR, "commit", "-m", f"{NAME} {LABEL} for macOS")
     git("push", "origin", BRANCH)
