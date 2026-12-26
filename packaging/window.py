@@ -15,7 +15,7 @@ BELOW = 40              # more picture under the window, because title bars diff
 TITLE_BAR = 28
 COVER = 268
 ICON = 116
-APP_AT, FOLDER_AT = (362, 199), (626, 199)      # the middle of each icon
+APP_AT, FOLDER_AT = (362, 199), (604, 199)      # the middle of each icon; closer to the edge, Finder adds a scroll bar
 
 BLUE, DARK_BLUE, PALE_BLUE = QColor("#2b3fae"), QColor("#22338f"), QColor("#dfe4fb")
 MINT, ARROW = QColor("#45d6a4"), QColor("#25c08a")
@@ -102,8 +102,8 @@ class InstallerWindow:
 
     def _paint_arrow(self, painter):
         painter.setPen(QPen(ARROW, 6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-        painter.drawPolyline([QPointF(446, 199), QPointF(540, 199)])
-        painter.drawPolyline([QPointF(518, 177), QPointF(542, 199), QPointF(518, 221)])
+        painter.drawPolyline([QPointF(440, 199), QPointF(522, 199)])
+        painter.drawPolyline([QPointF(500, 177), QPointF(524, 199), QPointF(500, 221)])
 
     def _paint_first_opening(self, painter):
         painter.fillRect(QRectF(300, 322, 388, 1), LINE)
